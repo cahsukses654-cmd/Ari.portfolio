@@ -1,0 +1,821 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TIMBUL COIN — Toolkit</title>
+<link href="https://fonts.googleapis.com/css2?family=Boogaloo&family=Nunito:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --gold: #FFD700;
+    --gold2: #FFA500;
+    --dark: #0D0D0D;
+    --darker: #070707;
+    --card: #161616;
+    --card2: #1e1e1e;
+    --green: #00FF88;
+    --red: #FF4466;
+    --cyan: #00CFFF;
+    --purple: #B388FF;
+    --text: #F5F5F5;
+    --muted: #888;
+    --border: rgba(255,215,0,0.15);
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    background: var(--darker);
+    color: var(--text);
+    font-family: 'Nunito', sans-serif;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background:
+      radial-gradient(ellipse 80% 40% at 50% -10%, rgba(255,215,0,0.08) 0%, transparent 70%),
+      radial-gradient(ellipse 40% 30% at 90% 80%, rgba(255,165,0,0.05) 0%, transparent 60%);
+    pointer-events: none;
+    z-index: 0;
+  }
+  header {
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    background: rgba(7,7,7,0.92);
+    backdrop-filter: blur(16px);
+    border-bottom: 1px solid var(--border);
+    padding: 0 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    height: 64px;
+  }
+  .logo {
+    font-family: 'Boogaloo', cursive;
+    font-size: 1.7rem;
+    background: linear-gradient(135deg, var(--gold), var(--gold2));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    letter-spacing: 1px;
+  }
+  .logo span { color: #fff; -webkit-text-fill-color: #fff; opacity: .5; font-size: .9rem; font-family: 'Nunito', sans-serif; font-weight: 700; margin-left: 6px; }
+  .ticker { display: flex; align-items: center; gap: 8px; font-size: .78rem; font-weight: 700; }
+  .ticker .price { color: var(--gold); font-size: 1rem; }
+  .ticker .change { color: var(--green); background: rgba(0,255,136,.1); padding: 2px 8px; border-radius: 20px; }
+  .tabs {
+    position: sticky;
+    top: 64px;
+    z-index: 99;
+    background: rgba(7,7,7,0.95);
+    backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    gap: 0;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .tabs::-webkit-scrollbar { display: none; }
+  .tab {
+    flex: 0 0 auto;
+    padding: 14px 20px;
+    cursor: pointer;
+    font-size: .82rem;
+    font-weight: 800;
+    color: var(--muted);
+    border-bottom: 2px solid transparent;
+    transition: all .2s;
+    white-space: nowrap;
+    letter-spacing: .3px;
+  }
+  .tab:hover { color: var(--text); }
+  .tab.active { color: var(--gold); border-bottom-color: var(--gold); }
+  .content { position: relative; z-index: 1; }
+  .tab-panel { display: none; padding: 24px 20px 80px; max-width: 480px; margin: 0 auto; }
+  .tab-panel.active { display: block; }
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 18px;
+    margin-bottom: 16px;
+  }
+  .card-title {
+    font-size: .7rem;
+    text-transform: uppercase;
+    letter-spacing: 1.5px;
+    color: var(--muted);
+    font-weight: 800;
+    margin-bottom: 10px;
+  }
+  .wallet-btn {
+    width: 100%;
+    padding: 16px;
+    background: linear-gradient(135deg, #4A2E83, #7B52AB);
+    border: none;
+    border-radius: 14px;
+    color: #fff;
+    font-family: 'Nunito', sans-serif;
+    font-size: 1rem;
+    font-weight: 800;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    transition: all .2s;
+  }
+  .wallet-btn:hover { transform: translateY(-2px); box-shadow: 0 8px 24px rgba(123,82,171,.4); }
+  .wallet-btn.connected { background: linear-gradient(135deg, #1a3a1a, #2d5a2d); }
+  .stats-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 16px; }
+  .stat-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 14px;
+  }
+  .stat-label { font-size: .65rem; text-transform: uppercase; letter-spacing: 1.2px; color: var(--muted); font-weight: 800; margin-bottom: 4px; }
+  .stat-value { font-size: 1.1rem; font-weight: 900; color: var(--text); }
+  .stat-value.gold { color: var(--gold); }
+  .stat-value.green { color: var(--green); }
+  .stat-sub { font-size: .68rem; color: var(--green); font-weight: 700; margin-top: 2px; }
+  .stat-sub.red { color: var(--red); }
+  .chart-wrap { position: relative; height: 140px; overflow: hidden; }
+  canvas#priceChart { width: 100%; height: 100%; }
+  .progress-label { display: flex; justify-content: space-between; font-size: .72rem; font-weight: 800; margin-bottom: 8px; }
+  .progress-label .left { color: var(--text); }
+  .progress-label .right { color: var(--gold); }
+  .progress-bar-track { background: rgba(255,255,255,.06); border-radius: 99px; height: 12px; overflow: hidden; position: relative; }
+  .progress-bar-fill {
+    height: 100%;
+    border-radius: 99px;
+    background: linear-gradient(90deg, var(--gold2), var(--gold));
+    position: relative;
+    transition: width 1.2s cubic-bezier(.4,0,.2,1);
+  }
+  .progress-bar-fill::after {
+    content: '';
+    position: absolute;
+    right: 0; top: 0; bottom: 0;
+    width: 20px;
+    background: rgba(255,255,255,.3);
+    filter: blur(4px);
+    animation: shimmer 1.5s ease-in-out infinite;
+  }
+  @keyframes shimmer { 0%,100%{opacity:.4} 50%{opacity:1} }
+  .raydium-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: rgba(255,215,0,.08);
+    border: 1px solid rgba(255,215,0,.2);
+    border-radius: 99px;
+    padding: 4px 12px;
+    font-size: .68rem;
+    font-weight: 800;
+    color: var(--gold);
+    margin-top: 10px;
+  }
+  .points-hero { text-align: center; padding: 10px 0 16px; }
+  .points-big {
+    font-family: 'Boogaloo', cursive;
+    font-size: 3.5rem;
+    background: linear-gradient(135deg, var(--gold), var(--gold2));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    line-height: 1;
+  }
+  .points-label { font-size: .72rem; text-transform: uppercase; letter-spacing: 1.5px; color: var(--muted); font-weight: 800; margin-top: 4px; }
+  .task-list { display: flex; flex-direction: column; gap: 10px; }
+  .task-item {
+    background: var(--card2);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 14px 16px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    cursor: pointer;
+    transition: all .2s;
+    position: relative;
+    overflow: hidden;
+  }
+  .task-item:hover { border-color: rgba(255,215,0,.35); transform: translateX(3px); }
+  .task-item.done { opacity: .55; cursor: default; }
+  .task-item.done::after { content: '✓ DONE'; position: absolute; right: 14px; font-size: .65rem; font-weight: 900; color: var(--green); letter-spacing: 1px; }
+  .task-icon { font-size: 1.4rem; width: 36px; text-align: center; }
+  .task-info { flex: 1; }
+  .task-name { font-size: .85rem; font-weight: 800; }
+  .task-desc { font-size: .68rem; color: var(--muted); margin-top: 2px; }
+  .task-pts { font-size: .75rem; font-weight: 900; color: var(--gold); background: rgba(255,215,0,.1); padding: 3px 8px; border-radius: 99px; white-space: nowrap; }
+  .claim-btn {
+    width: 100%;
+    padding: 16px;
+    background: linear-gradient(135deg, var(--gold2), var(--gold));
+    border: none;
+    border-radius: 14px;
+    color: #000;
+    font-family: 'Nunito', sans-serif;
+    font-size: 1rem;
+    font-weight: 900;
+    cursor: pointer;
+    transition: all .2s;
+    letter-spacing: .5px;
+    margin-top: 16px;
+  }
+  .claim-btn:hover { transform: translateY(-2px); box-shadow: 0 8px 28px rgba(255,165,0,.4); }
+  .claim-btn:disabled { opacity: .4; cursor: not-allowed; transform: none; }
+  .lb-tabs { display: flex; gap: 8px; margin-bottom: 16px; }
+  .lb-tab {
+    flex: 1;
+    padding: 10px;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    background: transparent;
+    color: var(--muted);
+    font-family: 'Nunito', sans-serif;
+    font-size: .75rem;
+    font-weight: 800;
+    cursor: pointer;
+    transition: all .2s;
+  }
+  .lb-tab.active { background: rgba(255,215,0,.1); border-color: rgba(255,215,0,.4); color: var(--gold); }
+  .lb-list { display: flex; flex-direction: column; gap: 8px; }
+  .lb-item {
+    background: var(--card2);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 12px 16px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .lb-item.top1 { border-color: rgba(255,215,0,.5); background: rgba(255,215,0,.06); }
+  .lb-item.top2 { border-color: rgba(192,192,192,.3); }
+  .lb-item.top3 { border-color: rgba(205,127,50,.3); }
+  .lb-rank { font-family: 'Boogaloo', cursive; font-size: 1.1rem; width: 28px; text-align: center; color: var(--muted); }
+  .lb-item.top1 .lb-rank { color: var(--gold); }
+  .lb-item.top2 .lb-rank { color: #C0C0C0; }
+  .lb-item.top3 .lb-rank { color: #CD7F32; }
+  .lb-avatar { width: 36px; height: 36px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 1.2rem; background: rgba(255,255,255,.07); }
+  .lb-info { flex: 1; }
+  .lb-name { font-size: .85rem; font-weight: 800; }
+  .lb-addr { font-size: .62rem; color: var(--muted); font-family: monospace; }
+  .lb-val { font-size: .85rem; font-weight: 900; color: var(--gold); }
+  .lb-badge { font-size: .6rem; padding: 2px 7px; border-radius: 99px; font-weight: 800; letter-spacing: .5px; margin-left: 6px; }
+  .badge-whale { background: rgba(0,207,255,.15); color: var(--cyan); }
+  .badge-shark { background: rgba(179,136,255,.15); color: var(--purple); }
+  .badge-fish { background: rgba(0,255,136,.1); color: var(--green); }
+  .balance-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: rgba(255,215,0,.07);
+    border: 1px solid rgba(255,215,0,.2);
+    border-radius: 12px;
+    padding: 12px 16px;
+    margin-bottom: 16px;
+  }
+  .balance-label { font-size: .68rem; text-transform: uppercase; letter-spacing: 1.2px; color: var(--muted); font-weight: 800; }
+  .balance-amount { font-size: 1.1rem; font-weight: 900; color: var(--gold); }
+  .art-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .art-card {
+    background: var(--card2);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    overflow: hidden;
+    cursor: pointer;
+    transition: all .25s;
+  }
+  .art-card:hover { transform: translateY(-4px); border-color: rgba(255,215,0,.4); box-shadow: 0 12px 32px rgba(0,0,0,.4); }
+  .art-thumb { width: 100%; aspect-ratio: 1; display: flex; align-items: center; justify-content: center; font-size: 3.5rem; position: relative; overflow: hidden; }
+  .art-thumb .art-bg { position: absolute; inset: 0; }
+  .art-thumb .art-emoji { position: relative; z-index: 1; filter: drop-shadow(0 4px 12px rgba(0,0,0,.5)); }
+  .art-body { padding: 10px 12px; }
+  .art-name { font-size: .78rem; font-weight: 800; margin-bottom: 4px; }
+  .art-price { display: flex; align-items: center; gap: 4px; font-size: .72rem; font-weight: 900; color: var(--gold); }
+  .art-buy-btn {
+    width: 100%;
+    padding: 8px;
+    background: linear-gradient(135deg, var(--gold2), var(--gold));
+    border: none;
+    border-radius: 8px;
+    color: #000;
+    font-family: 'Nunito', sans-serif;
+    font-size: .72rem;
+    font-weight: 900;
+    cursor: pointer;
+    margin-top: 8px;
+    transition: all .2s;
+  }
+  .art-buy-btn:hover { opacity: .85; }
+  .mission-card {
+    background: var(--card2);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 16px;
+    margin-bottom: 12px;
+    display: flex;
+    gap: 14px;
+    align-items: flex-start;
+    cursor: pointer;
+    transition: all .2s;
+    position: relative;
+    overflow: hidden;
+  }
+  .mission-card::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 3px; border-radius: 99px; }
+  .mission-card.gold-m::before { background: linear-gradient(var(--gold2),var(--gold)); }
+  .mission-card.cyan-m::before { background: var(--cyan); }
+  .mission-card.purple-m::before { background: var(--purple); }
+  .mission-card.green-m::before { background: var(--green); }
+  .mission-card.red-m::before { background: var(--red); }
+  .mission-card:hover { border-color: rgba(255,215,0,.3); transform: translateY(-2px); }
+  .mission-icon { font-size: 1.8rem; width: 44px; height: 44px; background: rgba(255,255,255,.05); border-radius: 12px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+  .mission-info { flex: 1; }
+  .mission-title { font-size: .9rem; font-weight: 800; margin-bottom: 4px; }
+  .mission-desc { font-size: .7rem; color: var(--muted); line-height: 1.5; }
+  .mission-rewards { display: flex; gap: 6px; margin-top: 10px; flex-wrap: wrap; }
+  .mission-tag { font-size: .62rem; font-weight: 800; padding: 3px 8px; border-radius: 99px; letter-spacing: .5px; }
+  .tag-gold { background: rgba(255,215,0,.12); color: var(--gold); }
+  .tag-cyan { background: rgba(0,207,255,.1); color: var(--cyan); }
+  .tag-green { background: rgba(0,255,136,.1); color: var(--green); }
+  .tag-red { background: rgba(255,68,102,.1); color: var(--red); }
+  .mission-join-btn {
+    align-self: center;
+    padding: 8px 14px;
+    background: rgba(255,215,0,.1);
+    border: 1px solid rgba(255,215,0,.3);
+    border-radius: 8px;
+    color: var(--gold);
+    font-family: 'Nunito', sans-serif;
+    font-size: .72rem;
+    font-weight: 900;
+    cursor: pointer;
+    transition: all .2s;
+    white-space: nowrap;
+  }
+  .mission-join-btn:hover { background: rgba(255,215,0,.2); }
+  .toast {
+    position: fixed;
+    bottom: 80px;
+    left: 50%;
+    transform: translateX(-50%) translateY(20px);
+    background: var(--card);
+    border: 1px solid rgba(255,215,0,.3);
+    border-radius: 12px;
+    padding: 12px 20px;
+    font-size: .82rem;
+    font-weight: 800;
+    color: var(--text);
+    z-index: 9999;
+    opacity: 0;
+    transition: all .3s;
+    white-space: nowrap;
+    pointer-events: none;
+  }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+  .modal-overlay {
+    position: fixed; inset: 0;
+    background: rgba(0,0,0,.7);
+    backdrop-filter: blur(8px);
+    z-index: 200;
+    display: flex; align-items: center; justify-content: center;
+    opacity: 0; pointer-events: none; transition: opacity .3s;
+  }
+  .modal-overlay.open { opacity: 1; pointer-events: all; }
+  .modal {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 28px 24px;
+    max-width: 340px;
+    width: 90%;
+    transform: scale(.9) translateY(20px);
+    transition: all .3s;
+  }
+  .modal-overlay.open .modal { transform: scale(1) translateY(0); }
+  .modal-title { font-family: 'Boogaloo', cursive; font-size: 1.4rem; color: var(--gold); margin-bottom: 8px; }
+  .modal-desc { font-size: .8rem; color: var(--muted); line-height: 1.6; white-space: pre-line; }
+  .modal-close {
+    margin-top: 20px;
+    width: 100%;
+    padding: 12px;
+    background: rgba(255,215,0,.1);
+    border: 1px solid rgba(255,215,0,.3);
+    border-radius: 10px;
+    color: var(--gold);
+    font-family: 'Nunito', sans-serif;
+    font-weight: 800;
+    cursor: pointer;
+    transition: all .2s;
+  }
+  .modal-close:hover { background: rgba(255,215,0,.2); }
+  @media (max-width: 480px) {
+    .tabs { padding: 0 4px; }
+    .tab { padding: 13px 14px; font-size: .75rem; }
+    .tab-panel { padding: 20px 14px 80px; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">TIMBUL<span>COIN</span></div>
+  <div class="ticker">
+    <span class="price" id="headerPrice">$0.0042</span>
+    <span class="change" id="headerChange">+18.6%</span>
+  </div>
+</header>
+
+<nav class="tabs" id="tabs">
+  <div class="tab active" data-tab="home">🏠 Home</div>
+  <div class="tab" data-tab="airdrop">🎁 Airdrop</div>
+  <div class="tab" data-tab="holders">🏆 Holders</div>
+  <div class="tab" data-tab="art">🖌 Art Reward</div>
+  <div class="tab" data-tab="missions">⚡ Missions</div>
+</nav>
+
+<div class="content">
+
+  <!-- HOME -->
+  <div class="tab-panel active" id="home">
+    <div class="card" style="padding:20px;">
+      <div class="card-title">👻 Phantom Wallet</div>
+      <button class="wallet-btn" id="walletBtn" onclick="connectWallet()">
+        <span>👻</span> Connect Phantom Wallet
+      </button>
+      <div id="walletAddr" style="display:none;text-align:center;margin-top:10px;font-size:.72rem;color:var(--muted);font-family:monospace;"></div>
+    </div>
+
+    <div class="stats-grid">
+      <div class="stat-card">
+        <div class="stat-label">💰 Price</div>
+        <div class="stat-value gold" id="livePrice">$0.0042</div>
+        <div class="stat-sub" id="livePriceChg">▲ +18.6%</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">📊 Market Cap</div>
+        <div class="stat-value">$42.3K</div>
+        <div class="stat-sub">Pump.fun</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">👥 Holders</div>
+        <div class="stat-value green" id="holderCount">1,284</div>
+        <div class="stat-sub">▲ +42 today</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">🔥 Vol 24h</div>
+        <div class="stat-value">$8.7K</div>
+        <div class="stat-sub red">▼ -3.2%</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">📈 Price Chart (Simulasi)</div>
+      <div class="chart-wrap">
+        <canvas id="priceChart"></canvas>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">🚀 Graduation ke Raydium</div>
+      <div class="progress-label">
+        <span class="left">Market Cap Sekarang</span>
+        <span class="right">$69K Target</span>
+      </div>
+      <div class="progress-bar-track">
+        <div class="progress-bar-fill" id="gradBar" style="width:0%"></div>
+      </div>
+      <div style="display:flex;justify-content:space-between;margin-top:8px;font-size:.68rem;font-weight:800;">
+        <span style="color:var(--muted)">$42.3K raised</span>
+        <span style="color:var(--gold)" id="gradPct">0%</span>
+      </div>
+      <div class="raydium-badge">⚡ $26.7K lagi menuju Raydium listing!</div>
+    </div>
+  </div>
+
+  <!-- AIRDROP -->
+  <div class="tab-panel" id="airdrop">
+    <div class="card">
+      <div class="points-hero">
+        <div class="points-big" id="totalPoints">0</div>
+        <div class="points-label">Total Points Kamu</div>
+      </div>
+      <div style="display:flex;gap:8px;justify-content:center;">
+        <div style="text-align:center;flex:1;">
+          <div style="font-size:.65rem;color:var(--muted);font-weight:800;letter-spacing:1px;margin-bottom:2px;">TASK DONE</div>
+          <div style="font-size:1rem;font-weight:900;color:var(--green)" id="taskDoneCount">0/6</div>
+        </div>
+        <div style="width:1px;background:var(--border)"></div>
+        <div style="text-align:center;flex:1;">
+          <div style="font-size:.65rem;color:var(--muted);font-weight:800;letter-spacing:1px;margin-bottom:2px;">ESTIMASI</div>
+          <div style="font-size:1rem;font-weight:900;color:var(--gold)" id="estimasi">~0 $TIMBUL</div>
+        </div>
+      </div>
+    </div>
+    <div class="card-title" style="padding:0 4px 10px">📋 Daily Tasks</div>
+    <div class="task-list" id="taskList"></div>
+    <button class="claim-btn" id="claimBtn" disabled onclick="claimAirdrop()">
+      🎁 Claim Airdrop (Min. 500 pts)
+    </button>
+  </div>
+
+  <!-- HOLDERS -->
+  <div class="tab-panel" id="holders">
+    <div class="lb-tabs">
+      <button class="lb-tab active" onclick="switchLb(this,'top-holders')">🐋 Top Holders</button>
+      <button class="lb-tab" onclick="switchLb(this,'top-points')">⭐ Top Points</button>
+    </div>
+    <div id="top-holders">
+      <div class="card-title" style="padding:0 4px 12px">Top 10 Whale Rankings</div>
+      <div class="lb-list" id="holdersList"></div>
+    </div>
+    <div id="top-points" style="display:none">
+      <div class="card-title" style="padding:0 4px 12px">Top 10 Points Leaders</div>
+      <div class="lb-list" id="pointsList"></div>
+    </div>
+  </div>
+
+  <!-- ART REWARD -->
+  <div class="tab-panel" id="art">
+    <div class="balance-bar">
+      <div>
+        <div class="balance-label">💰 Balance Kamu</div>
+        <div class="balance-amount" id="artBalance">42,000 $TIMBUL</div>
+      </div>
+      <div style="font-size:1.6rem">🪙</div>
+    </div>
+    <div class="card-title" style="padding:0 4px 12px">🛍️ Art Shop — Beli dengan $TIMBUL</div>
+    <div class="art-grid" id="artGrid"></div>
+  </div>
+
+  <!-- MISSIONS -->
+  <div class="tab-panel" id="missions">
+    <div class="card" style="padding:16px 18px;margin-bottom:20px;">
+      <div style="font-family:'Boogaloo',cursive;font-size:1.2rem;color:var(--gold);margin-bottom:4px;">⚡ TIMBUL Missions</div>
+      <div style="font-size:.72rem;color:var(--muted);line-height:1.6;">Selesaikan misi, dapatkan reward eksklusif $TIMBUL dan NFT khusus komunitas!</div>
+    </div>
+    <div id="missionList"></div>
+  </div>
+
+</div>
+
+<div class="toast" id="toast"><span id="toastMsg"></span></div>
+
+<div class="modal-overlay" id="modalOverlay">
+  <div class="modal">
+    <div class="modal-title" id="modalTitle"></div>
+    <div class="modal-desc" id="modalDesc"></div>
+    <button class="modal-close" onclick="closeModal()">Tutup</button>
+  </div>
+</div>
+
+<script>
+var state = { walletConnected:false, points:0, tasks:[false,false,false,false,false,false], artBalance:42000 };
+
+// TABS
+document.querySelectorAll('.tab').forEach(function(tab){
+  tab.addEventListener('click', function(){
+    document.querySelectorAll('.tab').forEach(function(t){t.classList.remove('active');});
+    document.querySelectorAll('.tab-panel').forEach(function(p){p.classList.remove('active');});
+    tab.classList.add('active');
+    document.getElementById(tab.dataset.tab).classList.add('active');
+  });
+});
+
+// WALLET
+function connectWallet(){
+  var btn=document.getElementById('walletBtn');
+  if(state.walletConnected) return;
+  btn.innerHTML='<span>⏳</span> Menghubungkan...';
+  setTimeout(function(){
+    state.walletConnected=true;
+    btn.innerHTML='<span>✅</span> Terhubung: 7xTi...mBuL';
+    btn.classList.add('connected');
+    var a=document.getElementById('walletAddr');
+    a.style.display='block';
+    a.textContent='7xTiQr4bHmFkP9nLwRzJd2oYcNvEsAumBuL';
+    showToast('🎉 Phantom Wallet terhubung!');
+  },1200);
+}
+
+// CHART
+window.addEventListener('load', function(){
+  var canvas=document.getElementById('priceChart');
+  var ctx=canvas.getContext('2d');
+  var W=canvas.parentElement.offsetWidth;
+  var H=140;
+  canvas.width=W*2; canvas.height=H*2;
+  ctx.scale(2,2);
+  var pts=[0.0018,0.0021,0.0019,0.0025,0.0032,0.0028,0.0034,0.0038,0.0031,0.0042,0.0039,0.0045,0.0042];
+  var mn=Math.min.apply(null,pts)*.95, mx=Math.max.apply(null,pts)*1.05;
+  var x=function(i){return (i/(pts.length-1))*W;};
+  var y=function(v){return H-((v-mn)/(mx-mn))*(H*.8)-H*.1;};
+  ctx.strokeStyle='rgba(255,255,255,.04)'; ctx.lineWidth=.5;
+  for(var i=1;i<4;i++){ctx.beginPath();ctx.moveTo(0,H/4*i);ctx.lineTo(W,H/4*i);ctx.stroke();}
+  var grad=ctx.createLinearGradient(0,0,0,H);
+  grad.addColorStop(0,'rgba(255,165,0,.3)'); grad.addColorStop(1,'rgba(255,165,0,0)');
+  ctx.beginPath(); ctx.moveTo(x(0),H);
+  pts.forEach(function(v,i){ctx.lineTo(x(i),y(v));});
+  ctx.lineTo(x(pts.length-1),H); ctx.closePath(); ctx.fillStyle=grad; ctx.fill();
+  ctx.beginPath();
+  pts.forEach(function(v,i){i===0?ctx.moveTo(x(i),y(v)):ctx.lineTo(x(i),y(v));});
+  ctx.strokeStyle='#FFA500'; ctx.lineWidth=2; ctx.lineJoin='round'; ctx.stroke();
+  var lx=x(pts.length-1),ly=y(pts[pts.length-1]);
+  ctx.beginPath(); ctx.arc(lx,ly,4,0,Math.PI*2); ctx.fillStyle='#FFD700'; ctx.fill();
+});
+
+// GRAD BAR
+setTimeout(function(){
+  var pct=Math.round((42300/69000)*100);
+  document.getElementById('gradBar').style.width=pct+'%';
+  document.getElementById('gradPct').textContent=pct+'%';
+},400);
+
+// LIVE PRICE
+setInterval(function(){
+  var delta=(Math.random()-.45)*.0001;
+  var base=0.0042;
+  var newP=(base+delta).toFixed(4);
+  var chg=((newP-base)/base*100).toFixed(1);
+  document.getElementById('livePrice').textContent='$'+newP;
+  document.getElementById('headerPrice').textContent='$'+newP;
+  var el=document.getElementById('livePriceChg');
+  var hel=document.getElementById('headerChange');
+  el.textContent=(chg>=0?'▲ +':'▼ ')+chg+'%';
+  hel.textContent=(chg>=0?'+':'')+chg+'%';
+  el.className='stat-sub'+(chg>=0?'':' red');
+  hel.style.color=chg>=0?'var(--green)':'var(--red)';
+},3000);
+
+setInterval(function(){
+  var el=document.getElementById('holderCount');
+  el.textContent=(1284+Math.floor(Math.random()*5)).toLocaleString();
+},5000);
+
+// TASKS
+var tasks=[
+  {icon:'🐦',name:'Follow @TimbulCoin',desc:'Follow akun Twitter resmi kami',pts:100},
+  {icon:'📱',name:'Join Telegram',desc:'Join grup Telegram komunitas TIMBUL',pts:100},
+  {icon:'🔁',name:'Share & Retweet',desc:'Share tweet TIMBUL & tag 3 teman',pts:150},
+  {icon:'💎',name:'Hold $TIMBUL',desc:'Simpan min. 1000 $TIMBUL di wallet',pts:200},
+  {icon:'👥',name:'Referral',desc:'Ajak 1 teman daftar dengan kode kamu',pts:250},
+  {icon:'☀️',name:'Daily Check-in',desc:'Check-in harian untuk poin bonus',pts:50}
+];
+
+function renderTasks(){
+  var list=document.getElementById('taskList');
+  list.innerHTML='';
+  var done=0;
+  tasks.forEach(function(t,i){
+    var d=state.tasks[i];
+    if(d) done++;
+    list.innerHTML+='<div class="task-item'+(d?' done':'')+'" onclick="doTask('+i+')">'+
+      '<div class="task-icon">'+t.icon+'</div>'+
+      '<div class="task-info"><div class="task-name">'+t.name+'</div><div class="task-desc">'+t.desc+'</div></div>'+
+      '<div class="task-pts">+'+t.pts+' pts</div></div>';
+  });
+  document.getElementById('totalPoints').textContent=state.points.toLocaleString();
+  document.getElementById('taskDoneCount').textContent=done+'/6';
+  document.getElementById('estimasi').textContent='~'+Math.round(state.points*.84)+' $TIMBUL';
+  document.getElementById('claimBtn').disabled=state.points<500;
+}
+
+function doTask(i){
+  if(state.tasks[i]) return;
+  state.tasks[i]=true;
+  state.points+=tasks[i].pts;
+  renderTasks();
+  showToast(tasks[i].icon+' +'+tasks[i].pts+' pts didapat!');
+}
+
+function claimAirdrop(){
+  openModal('🎁 Airdrop Diklaim!','Selamat! Kamu berhasil mengklaim airdrop dengan '+state.points+' poin.\n\nEstimasi: ~'+Math.round(state.points*.84)+' $TIMBUL akan dikirim ke wallet kamu dalam 24-48 jam setelah snapshot.');
+}
+
+renderTasks();
+
+// LEADERBOARD
+var holderData=[
+  {addr:'7xTi...mBuL',amt:'12,400,000',badge:'whale',emoji:'🐳'},
+  {addr:'3nPq...kJRz',amt:'8,200,000',badge:'whale',emoji:'🐋'},
+  {addr:'9mVw...xHaL',amt:'5,600,000',badge:'whale',emoji:'🐳'},
+  {addr:'2cBn...rYpM',amt:'3,100,000',badge:'shark',emoji:'🦈'},
+  {addr:'5fKs...dNtQ',amt:'2,400,000',badge:'shark',emoji:'🦈'},
+  {addr:'8gJu...vCwX',amt:'1,800,000',badge:'shark',emoji:'🐬'},
+  {addr:'1aEr...bOzP',amt:'900,000',badge:'fish',emoji:'🐠'},
+  {addr:'4hLv...sItW',amt:'540,000',badge:'fish',emoji:'🐟'},
+  {addr:'6dMy...uFxA',amt:'320,000',badge:'fish',emoji:'🐟'},
+  {addr:'0bNk...pGcE',amt:'180,000',badge:'fish',emoji:'🐡'}
+];
+var pointsData=[
+  {name:'TimbulKing',pts:'4,200',emoji:'👑'},
+  {name:'MoonBoy88',pts:'3,800',emoji:'🌕'},
+  {name:'TimbulGang',pts:'3,100',emoji:'💎'},
+  {name:'SolanaFi',pts:'2,750',emoji:'⚡'},
+  {name:'DeFiWhale',pts:'2,400',emoji:'🐋'},
+  {name:'CryptoMom',pts:'2,100',emoji:'🏅'},
+  {name:'TimbulPro',pts:'1,850',emoji:'🎯'},
+  {name:'HodlerX',pts:'1,600',emoji:'💪'},
+  {name:'MemeKing',pts:'1,200',emoji:'😂'},
+  {name:'NewFish99',pts:'900',emoji:'🐟'}
+];
+var medals=['🥇','🥈','🥉'];
+var cls=['top1','top2','top3'];
+var hl=document.getElementById('holdersList');
+holderData.forEach(function(h,i){
+  hl.innerHTML+='<div class="lb-item '+(cls[i]||'')+'">'+
+    '<div class="lb-rank">'+(i<3?medals[i]:'#'+(i+1))+'</div>'+
+    '<div class="lb-avatar">'+h.emoji+'</div>'+
+    '<div class="lb-info"><div class="lb-name">'+h.addr+'<span class="lb-badge badge-'+h.badge+'">'+h.badge.toUpperCase()+'</span></div><div class="lb-addr">Solana Address</div></div>'+
+    '<div class="lb-val">'+h.amt+'</div></div>';
+});
+var pl=document.getElementById('pointsList');
+pointsData.forEach(function(p,i){
+  pl.innerHTML+='<div class="lb-item '+(cls[i]||'')+'">'+
+    '<div class="lb-rank">'+(i<3?medals[i]:'#'+(i+1))+'</div>'+
+    '<div class="lb-avatar">'+p.emoji+'</div>'+
+    '<div class="lb-info"><div class="lb-name">'+p.name+'</div><div class="lb-addr">TIMBUL Holder</div></div>'+
+    '<div class="lb-val">'+p.pts+' pts</div></div>';
+});
+
+function switchLb(btn,id){
+  document.querySelectorAll('.lb-tab').forEach(function(b){b.classList.remove('active');});
+  btn.classList.add('active');
+  document.getElementById('top-holders').style.display=id==='top-holders'?'block':'none';
+  document.getElementById('top-points').style.display=id==='top-points'?'block':'none';
+}
+
+// ART SHOP
+var arts=[
+  {name:'Timbul Astronaut',emoji:'🧑‍🚀',bg:'linear-gradient(135deg,#1a237e,#311b92)',price:5000},
+  {name:'Diamond TIMBUL',emoji:'💎',bg:'linear-gradient(135deg,#006064,#00838f)',price:8000},
+  {name:'Moon Rocket',emoji:'🚀',bg:'linear-gradient(135deg,#1b5e20,#2e7d32)',price:12000},
+  {name:'Timbul Crown',emoji:'👑',bg:'linear-gradient(135deg,#4a148c,#7b1fa2)',price:20000},
+  {name:'Fire Timbul',emoji:'🔥',bg:'linear-gradient(135deg,#bf360c,#e64a19)',price:7500},
+  {name:'Rainbow Rare',emoji:'🌈',bg:'linear-gradient(135deg,#880e4f,#c62828)',price:35000}
+];
+var artGrid=document.getElementById('artGrid');
+arts.forEach(function(a,i){
+  artGrid.innerHTML+='<div class="art-card">'+
+    '<div class="art-thumb"><div class="art-bg" style="background:'+a.bg+'"></div><div class="art-emoji">'+a.emoji+'</div></div>'+
+    '<div class="art-body"><div class="art-name">'+a.name+'</div>'+
+    '<div class="art-price">🪙 '+a.price.toLocaleString()+' $TIMBUL</div>'+
+    '<button class="art-buy-btn" onclick="buyArt('+i+')">Beli Sekarang</button></div></div>';
+});
+
+function buyArt(i){
+  var a=arts[i];
+  if(state.artBalance<a.price){showToast('❌ Saldo tidak cukup!');return;}
+  state.artBalance-=a.price;
+  document.getElementById('artBalance').textContent=state.artBalance.toLocaleString()+' $TIMBUL';
+  openModal('🎨 Pembelian Berhasil!','Kamu berhasil membeli "'+a.name+'" seharga '+a.price.toLocaleString()+' $TIMBUL!\n\nArtwork akan dikirim ke wallet kamu dalam 24 jam.');
+  showToast('🎨 '+a.name+' berhasil dibeli!');
+}
+
+// MISSIONS
+var missions=[
+  {icon:'🎨',title:'Fan Art Contest',cls:'gold-m',desc:'Buat fan art terbaik bertema TIMBUL COIN. Submit di Twitter dengan hashtag #TimbulArt.',tags:[{t:'tag-gold',l:'10,000 $TIMBUL'},{t:'tag-cyan',l:'NFT Eksklusif'},{t:'tag-green',l:'Feature di Website'}]},
+  {icon:'😂',title:'Meme Contest',cls:'cyan-m',desc:'Bikin meme paling lucu & viral tentang $TIMBUL. Yang paling banyak like menang!',tags:[{t:'tag-gold',l:'5,000 $TIMBUL'},{t:'tag-green',l:'Role Discord VIP'}]},
+  {icon:'🐦',title:'Twitter Thread',cls:'purple-m',desc:'Tulis thread analisis mengapa $TIMBUL akan pump. Min. 10 tweet, sertakan data & grafik.',tags:[{t:'tag-gold',l:'3,000 $TIMBUL'},{t:'tag-cyan',l:'+500 Points'}]},
+  {icon:'📱',title:'TikTok / Reels',cls:'green-m',desc:'Buat video TikTok atau IG Reels tentang $TIMBUL. Kreatif & viral = reward besar!',tags:[{t:'tag-gold',l:'8,000 $TIMBUL'},{t:'tag-green',l:'Shoutout Official'}]},
+  {icon:'🌐',title:'Community Lead',cls:'gold-m',desc:'Jadilah pemimpin komunitas TIMBUL di kotamu. Bantu onboard holder baru & kelola grup lokal.',tags:[{t:'tag-gold',l:'Monthly Salary'},{t:'tag-cyan',l:'Admin Role'},{t:'tag-green',l:'Exclusive Access'}]},
+  {icon:'🚨',title:'Report Fake Token',cls:'red-m',desc:'Temukan & laporkan token $TIMBUL palsu atau scam. Lindungi komunitas dari penipuan!',tags:[{t:'tag-gold',l:'2,000 $TIMBUL'},{t:'tag-red',l:'Hero Badge'}]}
+];
+var mList=document.getElementById('missionList');
+missions.forEach(function(m,i){
+  var tagsHtml=m.tags.map(function(t){return '<span class="mission-tag '+t.t+'">'+t.l+'</span>';}).join('');
+  mList.innerHTML+='<div class="mission-card '+m.cls+'">'+
+    '<div class="mission-icon">'+m.icon+'</div>'+
+    '<div class="mission-info"><div class="mission-title">'+m.title+'</div>'+
+    '<div class="mission-desc">'+m.desc+'</div>'+
+    '<div class="mission-rewards">'+tagsHtml+'</div></div>'+
+    '<button class="mission-join-btn" onclick="joinMission('+i+')">JOIN</button></div>';
+});
+
+function joinMission(i){
+  openModal('⚡ '+missions[i].title, missions[i].desc+'\n\n🎯 Reward: '+missions[i].tags.map(function(t){return t.l;}).join(', '));
+}
+
+// UTILS
+function showToast(msg){
+  var t=document.getElementById('toast');
+  document.getElementById('toastMsg').textContent=msg;
+  t.classList.add('show');
+  setTimeout(function(){t.classList.remove('show');},2800);
+}
+function openModal(title,desc){
+  document.getElementById('modalTitle').textContent=title;
+  document.getElementById('modalDesc').textContent=desc;
+  document.getElementById('modalOverlay').classList.add('open');
+}
+function closeModal(){
+  document.getElementById('modalOverlay').classList.remove('open');
+}
+document.getElementById('modalOverlay').addEventListener('click',function(e){
+  if(e.target===this) closeModal();
+});
+</script>
+</body>
+</html>
